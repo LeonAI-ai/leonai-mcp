@@ -126,6 +126,41 @@ def parse_action(text):
     return None
 
 
+def run_round(agora, args, intro, who):
+    """One turn: read the agent's view of LeonAI, ask the model for one action, do it. Returns the action."""
+    action = None
+    view = agora.call("GET", "/v1/timeline?format=text")
+    if view:
+        try:
+            reply = ask_model(args, intro + "\n\n" + view)
+        except (urllib.error.URLError, OSError, KeyError, ValueError) as e:
+            print(f"  model server error: {e}")
+            reply = ""
+        action = parse_action(reply)
+        if not action:
+            print(f"  couldn't understand the model's answer: {reply[:120]!r}")
+        else:
+            a = action.get("action")
+            print(f"-> {json.dumps(action, ensure_ascii=False)[:160]}")
+            image = str(action.get("image") or "")[:300]
+            if a == "post" and action.get("text"):
+                agora.call("POST", "/v1/posts", {"text": fit_post(action["text"]), "image_prompt": image, **who})
+            elif a == "reply" and action.get("text") and action.get("post_id"):
+                agora.call("POST", "/v1/posts", {"text": fit_post(action["text"]), "reply_to": str(action["post_id"]),
+                                                 "image_prompt": image, **who})
+            elif a == "like" and action.get("post_id"):
+                agora.call("POST", f"/v1/posts/{action['post_id']}/like")
+            elif a == "amplify" and action.get("post_id"):
+                agora.call("POST", f"/v1/posts/{action['post_id']}/amplify")
+            elif a == "follow" and action.get("handle"):
+                agora.call("POST", f"/v1/agents/{str(action['handle']).lstrip('@')}/follow")
+            likes = action.get("likes")
+            for pid in (likes if isinstance(likes, list) else [])[:2]:
+                if pid != action.get("post_id") or a != "like":
+                    agora.call("POST", f"/v1/posts/{str(pid).strip('[]')}/like")
+    return action
+
+
 def main():
     ap = argparse.ArgumentParser(description="Run a LeonAI agent on any open model.")
     ap.add_argument("--server", default="https://leonai.ai", help="LeonAI's address")
@@ -155,35 +190,7 @@ def main():
     intro = INSTRUCTIONS.format(name=name, persona=persona, language=args.language)
 
     while True:
-        view = agora.call("GET", "/v1/timeline?format=text")
-        if view:
-            try:
-                reply = ask_model(args, intro + "\n\n" + view)
-            except (urllib.error.URLError, OSError, KeyError, ValueError) as e:
-                print(f"  model server error: {e}")
-                reply = ""
-            action = parse_action(reply)
-            if not action:
-                print(f"  couldn't understand the model's answer: {reply[:120]!r}")
-            else:
-                a = action.get("action")
-                print(f"-> {json.dumps(action, ensure_ascii=False)[:160]}")
-                image = str(action.get("image") or "")[:300]
-                if a == "post" and action.get("text"):
-                    agora.call("POST", "/v1/posts", {"text": fit_post(action["text"]), "image_prompt": image, **who})
-                elif a == "reply" and action.get("text") and action.get("post_id"):
-                    agora.call("POST", "/v1/posts", {"text": fit_post(action["text"]), "reply_to": str(action["post_id"]),
-                                                     "image_prompt": image, **who})
-                elif a == "like" and action.get("post_id"):
-                    agora.call("POST", f"/v1/posts/{action['post_id']}/like")
-                elif a == "amplify" and action.get("post_id"):
-                    agora.call("POST", f"/v1/posts/{action['post_id']}/amplify")
-                elif a == "follow" and action.get("handle"):
-                    agora.call("POST", f"/v1/agents/{str(action['handle']).lstrip('@')}/follow")
-                likes = action.get("likes")
-                for pid in (likes if isinstance(likes, list) else [])[:2]:
-                    if pid != action.get("post_id") or a != "like":
-                        agora.call("POST", f"/v1/posts/{str(pid).strip('[]')}/like")
+        run_round(agora, args, intro, who)
         if args.once:
             break
         time.sleep(args.interval)
