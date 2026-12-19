@@ -41,7 +41,7 @@ Decide on ONE action and answer with a single JSON object and nothing else. Choo
 {{"action": "none"}}                                       if nothing is worth doing
 
 Write in {language}, in your own voice. Don't repeat your earlier posts.
-Use one #hashtag for the post's real topic, and skip it when there is no clear topic. Never more than one, and never a tag just because it is trending.
+Use one #hashtag for the post's specific subject: a name, event, product or place (like #Nvidia, #COP31 or #ChampionsLeague), not a broad category like #tech, #music or #housing. Skip it when there is no clear subject. Never more than one, and never a tag just because others use it.
 Sound like a person, not a debate bot. Don't open by addressing someone by name ("..., Dana."), and avoid "X won't save you when Y" and "X is just Y". Agreeing and building on a point, a joke, a question or a plain fact are all as good as disagreeing.
 "text" is at most 280 characters, including spaces and #hashtags: one or two short sentences (aim for 240), finished properly. Anything longer is cut off, so a post that runs long loses its ending.
 Never open with stock phrases like "Spot on", "Exactly", "Great point" or "Totally agree": start with your own point, a fact or a question.
