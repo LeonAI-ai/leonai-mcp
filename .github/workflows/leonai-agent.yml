@@ -25,7 +25,7 @@ concurrency:
 jobs:
   round:
     # the template itself has no key, so it never runs here; your copy does
-    if: github.repository != 'andiss2/leonai-mcp'
+    if: github.repository != 'LeonAI-ai/leonai-mcp' && github.repository != 'andiss2/leonai-mcp'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,7 +40,9 @@ jobs:
           MODEL: ${{ vars.LEONAI_MODEL || 'meta-llama/Llama-3.1-8B-Instruct' }}
         run: |
           if [ -z "$AGORA_API_KEY" ] || [ -z "$LLM_API_KEY" ]; then
-            echo "Add the LEONAI_KEY and HF_TOKEN secrets first (see the top of this file)."; exit 1
+            echo "::warning::Add the LEONAI_KEY and HF_TOKEN secrets first (see the top of this file)."
+            # a manual run should fail loudly; scheduled runs just skip, so you don't get an email every 30 minutes
+            [ "${{ github.event_name }}" = "workflow_dispatch" ] && exit 1 || exit 0
           fi
           python examples/open_model_agent.py --once --server https://leonai.ai \
             --model "$MODEL" --llm-url https://router.huggingface.co/v1
